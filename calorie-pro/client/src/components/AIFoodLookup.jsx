@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { estimateOnDevice } from './localFoodEstimate';
 
 export default function AIFoodLookup({ onAdd }) {
   const [dish, setDish] = useState('');
@@ -6,6 +7,7 @@ export default function AIFoodLookup({ onAdd }) {
   const [result, setResult] = useState(null);
   const [feedback, setFeedback] = useState('');
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState('local');
 
   async function lookup(event) {
     event.preventDefault();
@@ -13,6 +15,13 @@ export default function AIFoodLookup({ onAdd }) {
     setResult(null);
     setFeedback('');
     try {
+      if (mode === 'local') {
+        setFeedback('Loading or running the on-device model. The first download can take several minutes.');
+        const item = await estimateOnDevice(dish.trim(), portion.trim());
+        setResult(item);
+        setFeedback('');
+        return;
+      }
       const response = await fetch('/api/estimate-food', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dish, portion }),
       });
@@ -33,6 +42,11 @@ export default function AIFoodLookup({ onAdd }) {
         <label>Food or drink <input required maxLength={120} placeholder="e.g. Mexican street corn" value={dish} onChange={e => { setDish(e.target.value); setResult(null); }} disabled={busy} /></label>
         <label>Portion <input required maxLength={80} placeholder="e.g. 1 cob, about 170 g" value={portion} onChange={e => { setPortion(e.target.value); setResult(null); }} disabled={busy} /></label>
         <button type="button" disabled={busy || !dish.trim() || !portion.trim()} onClick={() => { setFeedback('Enter kcal and protein per stated portion from a label or another verified source.'); setResult({ name: dish.trim(), portion: portion.trim(), cal: '', protein: '', carbs: 0, fat: 0, fiber: 0, source: 'manual' }); }}>Enter nutrition manually</button>
+        <label>AI mode <select value={mode} disabled={busy} onChange={e => { setMode(e.target.value); setResult(null); setFeedback(''); }}>
+          <option value="local">On this device</option>
+          <option value="cloud">Cloud AI</option>
+        </select></label>
+        {mode === 'local' && <p>Uses WebGPU. The first run downloads a large model. Review all estimates before logging.</p>}
         <button type="submit" disabled={busy}>{busy ? 'Estimating…' : 'Get estimate'}</button>
       </form>
       {feedback && <p role="alert">{feedback}</p>}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
 
 const url = import.meta.env.VITE_SUPABASE_URL;
@@ -6,9 +6,12 @@ const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const supabase = url && key ? createClient(url, key) : null;
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
-export default function DailyRecords({ snapshot, onRestore, onSignOut }) {
+export default function DailyRecords({ snapshot, onRestore, onSignOut, showLogin, onContinue }) {
   const [email, setEmail] = useState('');
   const [session, setSession] = useState(null);
+  const currentUser = useRef(null);
+  const clearTracker = useRef(onSignOut);
+  useEffect(() => { clearTracker.current = onSignOut; }, [onSignOut]);
   const [date, setDate] = useState(today);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -16,7 +19,12 @@ export default function DailyRecords({ snapshot, onRestore, onSignOut }) {
 
   useEffect(() => {
     if (!supabase) return;
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, next) => {
+      const id = next?.user?.id ?? null;
+      if (currentUser.current && currentUser.current !== id) clearTracker.current();
+      currentUser.current = id;
+      setSession(next);
+    });
     return () => subscription.unsubscribe();
   }, []);
 
@@ -34,7 +42,6 @@ export default function DailyRecords({ snapshot, onRestore, onSignOut }) {
       } else if (action === 'signout') {
         const { error } = await supabase.auth.signOut();
         if (error) throw error;
-        onSignOut();
         setMessage('Signed out.');
       } else if (action === 'save') {
         const { error } = await supabase.from('daily_records').upsert(
@@ -75,6 +82,27 @@ export default function DailyRecords({ snapshot, onRestore, onSignOut }) {
       setMessage('Browser storage is unavailable for this record.');
     }
   }
+  if (showLogin) {
+    return (
+      <section className="card" style={{ maxWidth: 520, margin: '30px auto', padding: 24 }}>
+        <h1>Your NutriTrack account</h1>
+        {session ? (
+          <>
+            <p>Signed in as {session.user.email}. Your saved days are private to this account.</p>
+            <button type="button" disabled={busy} onClick={() => act('signout')}>Sign out</button>
+          </>
+        ) : supabase ? (
+          <form onSubmit={event => { event.preventDefault(); act('signin'); }}>
+            <p>Use your own email address to sign in and reopen your saved days on another device.</p>
+            <label>Email <input type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
+            <button type="submit" disabled={busy}>Email me a sign-in link</button>
+          </form>
+        ) : <p>Email sign-in is unavailable until the account service is configured. You can save records on this device.</p>}
+        <p aria-live="polite">{message}</p>
+        <button type="button" onClick={onContinue}>{session ? 'Go to my records' : 'Continue to tracker'}</button>
+      </section>
+    );
+  }
   return (
     <section className="card" style={{ marginBottom: 16 }}>
       <h2>Daily records</h2>
@@ -92,10 +120,6 @@ export default function DailyRecords({ snapshot, onRestore, onSignOut }) {
         <label>Date <input type="date" value={date} onChange={e => setDate(e.target.value)} /></label>
         <button type="button" disabled={!date} onClick={() => deviceRecord('load')}>Load device record</button>
         <button type="button" disabled={!date || !snapshot.bmiData} onClick={() => deviceRecord('save')}>Save or replace device record</button>
-        {supabase && <form onSubmit={event => { event.preventDefault(); act('signin'); }}>
-          <label>Email <input type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
-          <button type="submit" disabled={busy}>Email me a sign-in link</button>
-        </form>}
         </>
       )}
       <p aria-live="polite">{message}</p>

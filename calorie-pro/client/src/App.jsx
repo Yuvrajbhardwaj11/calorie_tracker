@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import BMIScreen from "./components/BMIScreen";
 import TrackerScreen from "./components/TrackerScreen";
 import SummaryScreen from "./components/SummaryScreen";
@@ -17,6 +17,7 @@ const emptyMeals = () => MEALS.map(m => ({ ...m, items: [] }));
 
 export default function App() {
   const [screen, setScreen] = useState("bmi");
+  const [showLogin, setShowLogin] = useState(false);
   const [bmiData, setBmiData] = useState(null);
   const [meals, setMeals] = useState(emptyMeals());
   const [water, setWater] = useState(0);
@@ -50,7 +51,8 @@ export default function App() {
             <span className="logo-tag">INDIA</span>
           </a>
 
-          {bmiData && (
+          <button type="button" className="nav-btn" onClick={() => setShowLogin(v => !v)}>{showLogin ? "Back to tracker" : "Account"}</button>
+          {bmiData && !showLogin && (
             <nav className="nav">
               {[
                 { id: "bmi", label: "Profile", icon: "⚡" },
@@ -59,7 +61,7 @@ export default function App() {
               ].map(({ id, label, icon, count }) => (
                 <button
                   key={id}
-                  className={`nav-btn ${screen === id ? "active" : ""}`}
+                  className={`nav-btn ${!showLogin && screen === id ? "active" : ""}`}
                   onClick={() => setScreen(id)}
                 >
                   <span>{icon}</span>
@@ -73,7 +75,7 @@ export default function App() {
       </header>
 
       <main className="main">
-        <DailyRecords snapshot={{ bmiData, meals, water, steps }}
+        <DailyRecords showLogin={showLogin} onContinue={() => setShowLogin(false)} snapshot={{ bmiData, meals, water, steps }}
           onRestore={record => {
             setBmiData(record.bmiData);
             setMeals(record.meals);
@@ -88,13 +90,13 @@ export default function App() {
             setSteps(0);
             setScreen("bmi");
           }} />
-        {screen === "bmi" && (
+        {!showLogin && screen === "bmi" && (
           <BMIScreen
             onDone={data => { setBmiData(data); setScreen("tracker"); toast("Profile saved! Start tracking 🚀"); }}
             existing={bmiData}
           />
         )}
-        {screen === "tracker" && bmiData && (
+        {!showLogin && screen === "tracker" && bmiData && (
           <TrackerScreen
             bmiData={bmiData}
             meals={meals}
@@ -107,7 +109,7 @@ export default function App() {
             toast={toast}
           />
         )}
-        {screen === "summary" && bmiData && (
+        {!showLogin && screen === "summary" && bmiData && (
           <SummaryScreen
             bmiData={bmiData}
             meals={meals}
