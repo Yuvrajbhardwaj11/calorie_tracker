@@ -12,6 +12,7 @@ export default function DailyRecords({ snapshot, onRestore, onSignOut }) {
   const [date, setDate] = useState(today);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const deviceKey = 'nutritrack-day:' + date;
 
   useEffect(() => {
     if (!supabase) return;
@@ -55,7 +56,25 @@ export default function DailyRecords({ snapshot, onRestore, onSignOut }) {
     }
   }
 
-  if (!supabase) return null;
+  function deviceRecord(action) {
+    setMessage('');
+    try {
+      if (action === 'save') {
+        localStorage.setItem(deviceKey, JSON.stringify(snapshot));
+        setMessage('Saved on this device for ' + date + '.');
+      } else {
+        const raw = localStorage.getItem(deviceKey);
+        if (!raw) {
+          setMessage('No record on this device for ' + date + '.');
+          return;
+        }
+        onRestore(JSON.parse(raw));
+        setMessage('Loaded the record for ' + date + '.');
+      }
+    } catch {
+      setMessage('Browser storage is unavailable for this record.');
+    }
+  }
   return (
     <section className="card" style={{ marginBottom: 16 }}>
       <h2>Daily records</h2>
@@ -68,10 +87,16 @@ export default function DailyRecords({ snapshot, onRestore, onSignOut }) {
           <button type="button" disabled={busy} onClick={() => act('signout')}>Sign out</button>
         </>
       ) : (
-        <form onSubmit={event => { event.preventDefault(); act('signin'); }}>
+        <>
+        <p>Save a dated record on this device.</p>
+        <label>Date <input type="date" value={date} onChange={e => setDate(e.target.value)} /></label>
+        <button type="button" disabled={!date} onClick={() => deviceRecord('load')}>Load device record</button>
+        <button type="button" disabled={!date || !snapshot.bmiData} onClick={() => deviceRecord('save')}>Save or replace device record</button>
+        {supabase && <form onSubmit={event => { event.preventDefault(); act('signin'); }}>
           <label>Email <input type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
           <button type="submit" disabled={busy}>Email me a sign-in link</button>
-        </form>
+        </form>}
+        </>
       )}
       <p aria-live="polite">{message}</p>
     </section>
