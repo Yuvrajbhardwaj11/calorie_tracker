@@ -3,6 +3,7 @@ import BMIScreen from "./components/BMIScreen";
 import TrackerScreen from "./components/TrackerScreen";
 import SummaryScreen from "./components/SummaryScreen";
 import Toast from "./components/Toast";
+import DailyRecords from "./components/DailyRecords";
 
 const MEALS = [
   { name: "Breakfast", icon: "🌅", color: "#ff8c42", bg: "rgba(255,140,66,0.1)" },
@@ -72,6 +73,21 @@ export default function App() {
       </header>
 
       <main className="main">
+        <DailyRecords snapshot={{ bmiData, meals, water, steps }}
+          onRestore={record => {
+            setBmiData(record.bmiData);
+            setMeals(record.meals);
+            setWater(record.water);
+            setSteps(record.steps);
+            setScreen(record.bmiData ? "summary" : "bmi");
+          }}
+          onSignOut={() => {
+            setBmiData(null);
+            setMeals(emptyMeals());
+            setWater(0);
+            setSteps(0);
+            setScreen("bmi");
+          }} />
         {screen === "bmi" && (
           <BMIScreen
             onDone={data => { setBmiData(data); setScreen("tracker"); toast("Profile saved! Start tracking 🚀"); }}

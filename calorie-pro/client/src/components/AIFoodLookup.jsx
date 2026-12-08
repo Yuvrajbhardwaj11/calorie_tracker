@@ -1,0 +1,50 @@
+import { useState } from 'react';
+
+export default function AIFoodLookup({ onAdd }) {
+  const [dish, setDish] = useState('');
+  const [portion, setPortion] = useState('');
+  const [result, setResult] = useState(null);
+  const [feedback, setFeedback] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function lookup(event) {
+    event.preventDefault();
+    setBusy(true);
+    setResult(null);
+    setFeedback('');
+    try {
+      const response = await fetch('/api/estimate-food', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dish, portion }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message);
+      setResult(data);
+    } catch (error) {
+      setFeedback(error.message || 'Could not estimate this food.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <details style={{ margin: '12px 0' }}>
+      <summary>Estimate a food with AI</summary>
+      <form onSubmit={lookup} style={{ display: 'grid', gap: 8 }}>
+        <label>Food or drink <input required maxLength={120} placeholder="e.g. Mexican street corn" value={dish} onChange={e => { setDish(e.target.value); setResult(null); }} disabled={busy} /></label>
+        <label>Portion <input required maxLength={80} placeholder="e.g. 1 cob, about 170 g" value={portion} onChange={e => { setPortion(e.target.value); setResult(null); }} disabled={busy} /></label>
+        <button type="submit" disabled={busy}>{busy ? 'Estimating…' : 'Get estimate'}</button>
+      </form>
+      {feedback && <p role="alert">{feedback}</p>}
+      {result && <div aria-live="polite">
+        <p>{result.name} · {result.portion} · AI estimate</p>
+        <label>Calories (kcal) <input type="number" min="0" max="10000" value={result.cal}
+          onChange={e => setResult({ ...result, cal: e.target.value })} /></label>
+        <p>Approx. {result.protein} g protein · {result.carbs} g carbs · {result.fat} g fat</p>
+        <button type="button" disabled={result.cal === '' || +result.cal < 0 || +result.cal > 10000}
+          onClick={() => { onAdd({ ...result, name: result.name + ' · AI estimate', cal: +result.cal, quantity: 1 }); setResult(null); }}>
+          Add reviewed estimate
+        </button>
+      </div>}
+    </details>
+  );
+}

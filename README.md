@@ -2,6 +2,10 @@
 
 [Open NutriTrack Pro on Vercel](https://calorie-tracker-six-gold.vercel.app)
 
+## Daily records and AI food lookup
+
+Use [email sign-in and daily records](calorie-pro/DAILY_RECORDS.md) to save and reload a dated record. Use **Estimate a food with AI** for foods and snacks missing from the catalog. Enter a portion and confirm the estimate before logging.
+
 ## Meal photo logging
 
 In the existing tracker, open a meal card and select **Capture or upload a meal photo**. Review the detected foods and serving estimates before logging. Nutrition values come from the existing food catalog. See the [photo setup guide](calorie-pro/PHOTO_SETUP.md) for the `calorie-pro` deployment.

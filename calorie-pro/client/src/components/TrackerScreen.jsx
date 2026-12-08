@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 
+import AIFoodLookup from "./AIFoodLookup";
 import PhotoMealLog from "./PhotoMealLog";
 
 const API = "";
@@ -163,6 +164,7 @@ function MealCard({ meal, mealIndex, onAddItem, onRemoveItem, calLimit, toast })
           <div className="meal-add-row">
             <div style={{ flex: 1 }}>
               <FoodSearch onSelect={setSelected} />
+              <AIFoodLookup onAdd={item => { onAddItem(mealIndex, item); toast("Added AI estimate"); }} />
               <PhotoMealLog onConfirm={items => {
                 items.forEach(item => onAddItem(mealIndex, item));
                 toast(`Logged ${items.length} food item${items.length === 1 ? "" : "s"}`);

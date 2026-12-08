@@ -1,0 +1,79 @@
+import { useEffect, useState } from 'react';
+import { createClient } from '@supabase/supabase-js';
+
+const url = import.meta.env.VITE_SUPABASE_URL;
+const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const supabase = url && key ? createClient(url, key) : null;
+const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
+export default function DailyRecords({ snapshot, onRestore, onSignOut }) {
+  const [email, setEmail] = useState('');
+  const [session, setSession] = useState(null);
+  const [date, setDate] = useState(today);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!supabase) return;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+    return () => subscription.unsubscribe();
+  }, []);
+
+  async function act(action) {
+    setBusy(true);
+    setMessage('');
+    try {
+      if (action === 'signin') {
+        const { error } = await supabase.auth.signInWithOtp({
+          email,
+          options: { emailRedirectTo: window.location.origin + '/' },
+        });
+        if (error) throw error;
+        setMessage('Check your email for your secure sign-in link.');
+      } else if (action === 'signout') {
+        const { error } = await supabase.auth.signOut();
+        if (error) throw error;
+        onSignOut();
+        setMessage('Signed out.');
+      } else if (action === 'save') {
+        const { error } = await supabase.from('daily_records').upsert(
+          { user_id: session.user.id, day: date, snapshot }, { onConflict: 'user_id,day' },
+        );
+        if (error) throw error;
+        setMessage('Saved the record for ' + date + '.');
+      } else {
+        const { data, error } = await supabase.from('daily_records').select('snapshot')
+          .eq('user_id', session.user.id).eq('day', date).maybeSingle();
+        if (error) throw error;
+        if (data?.snapshot) onRestore(data.snapshot);
+        setMessage(data ? 'Loaded the record for ' + date + '.' : 'No saved record for ' + date + '.');
+      }
+    } catch (error) {
+      setMessage(error.message || 'Unable to complete the request.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!supabase) return null;
+  return (
+    <section className="card" style={{ marginBottom: 16 }}>
+      <h2>Daily records</h2>
+      {session ? (
+        <>
+          <p>Signed in as {session.user.email}</p>
+          <label>Date <input type="date" value={date} onChange={e => setDate(e.target.value)} disabled={busy} /></label>
+          <button type="button" disabled={busy || !date} onClick={() => act('load')}>Load day</button>
+          <button type="button" disabled={busy || !date || !snapshot.bmiData} onClick={() => act('save')}>Save or replace day</button>
+          <button type="button" disabled={busy} onClick={() => act('signout')}>Sign out</button>
+        </>
+      ) : (
+        <form onSubmit={event => { event.preventDefault(); act('signin'); }}>
+          <label>Email <input type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
+          <button type="submit" disabled={busy}>Email me a sign-in link</button>
+        </form>
+      )}
+      <p aria-live="polite">{message}</p>
+    </section>
+  );
+}

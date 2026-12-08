@@ -1,8 +1,10 @@
+import { modelConfig } from './_model.js';
 import foodDatabase from './_foods.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ message: 'Use POST.' });
-  if (!process.env.OPENAI_API_KEY) return res.status(503).json({ message: 'Photo scanning is not configured. You can still log foods manually.' });
+  const model = modelConfig();
+  if (!model) return res.status(503).json({ message: 'Photo scanning is not configured. You can still log foods manually.' });
   const image = req.body?.image;
   if (typeof image !== 'string' || image.length > 1700000 ||
       !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(image)) {
@@ -10,12 +12,12 @@ export default async function handler(req, res) {
   }
 
   try {
-    const result = await fetch('https://api.openai.com/v1/chat/completions', {
+    const result = await fetch(model.url, {
       method: 'POST',
-      headers: { Authorization: 'Bearer ' + process.env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
+      headers: { Authorization: 'Bearer ' + model.key, 'Content-Type': 'application/json' },
       signal: AbortSignal.timeout(12000),
       body: JSON.stringify({
-        model: process.env.OPENAI_VISION_MODEL || 'gpt-4o-mini',
+        model: process.env.OPENAI_VISION_MODEL || model.model,
         max_completion_tokens: 400,
         response_format: { type: 'json_object' },
         messages: [
