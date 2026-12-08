@@ -1,5 +1,16 @@
 # 🍽 Calorie Tracker — by Yuvraj
 
+## Interactive demo
+
+[Open the hosted Calorie Tracker demo](https://yuvraj-app-lab.slimlark2.chatgpt.site#calorie)
+
+1. Choose a meal and select **Load sample scan**.
+2. Edit serving sizes or remove a food, then choose **Log reviewed foods**. The demo recalculates calories and protein using catalog values.
+3. In the full app, take or upload a meal photo from a meal card. Review the matched foods and portions before saving. Manual food search, quantity entry, healthier swaps, water and step tracking, and the daily summary remain available.
+
+The hosted demo uses a sample vision response. To enable real photo analysis, deploy the `calorie-pro` folder and follow the [photo setup guide](calorie-pro/PHOTO_SETUP.md).
+
+
 A full-stack calorie tracking web app built from C++ project.
 
 ## Tech Stack
