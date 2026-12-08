@@ -5,7 +5,7 @@ export default async function handler(req, res) {
   const { dish, portion } = req.body || {};
   if (typeof dish !== 'string' || typeof portion !== 'string' || !dish.trim() || !portion.trim() ||
       dish.length > 120 || portion.length > 80) return res.status(400).json({ message: 'Enter a food and portion.' });
-  const model = modelConfig();
+  const model = modelConfig(req);
   if (!model) return res.status(503).json({ message: 'AI food lookup is unavailable.' });
 
   try {

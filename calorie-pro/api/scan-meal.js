@@ -3,7 +3,7 @@ import foodDatabase from './_foods.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ message: 'Use POST.' });
-  const model = modelConfig();
+  const model = modelConfig(req);
   if (!model) return res.status(503).json({ message: 'Photo scanning is not configured. You can still log foods manually.' });
   const image = req.body?.image;
   if (typeof image !== 'string' || image.length > 1700000 ||
