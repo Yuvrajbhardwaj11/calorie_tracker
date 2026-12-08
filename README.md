@@ -1,5 +1,7 @@
 # 🍽 Calorie Tracker — by Yuvraj
 
+[Open NutriTrack Pro on Vercel](https://calorie-tracker-six-gold.vercel.app)
+
 ## Meal photo logging
 
 In the existing tracker, open a meal card and select **Capture or upload a meal photo**. Review the detected foods and serving estimates before logging. Nutrition values come from the existing food catalog. See the [photo setup guide](calorie-pro/PHOTO_SETUP.md) for the `calorie-pro` deployment.
