@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 
+import PhotoMealLog from "./PhotoMealLog";
+
 const API = "";
 
 const QUICK_FOODS = ["banana", "oats", "boiled egg", "roti", "grilled chicken", "green tea", "almonds", "curd rice"];
@@ -161,6 +163,10 @@ function MealCard({ meal, mealIndex, onAddItem, onRemoveItem, calLimit, toast })
           <div className="meal-add-row">
             <div style={{ flex: 1 }}>
               <FoodSearch onSelect={setSelected} />
+              <PhotoMealLog onConfirm={items => {
+                items.forEach(item => onAddItem(mealIndex, item));
+                toast(`Logged ${items.length} food item${items.length === 1 ? "" : "s"}`);
+              }} />
               {selected && (
                 <div style={{ marginTop: "8px", padding: "8px 12px", background: "var(--green-dim2)", border: "1px solid rgba(0,229,160,0.2)", borderRadius: "8px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
