@@ -4,6 +4,8 @@
 
 ## Daily records and AI food lookup
 
+Use **Save or replace device record** and **Load device record** to keep daily history in this browser without an account. Choose **On this device** in meal photo logging to recognize Food-101 dishes without a cloud key. The first scan downloads the model. Check the suggested dish and portion, and enter nutrition from a label when a food is missing.
+
 Use [email sign-in and daily records](calorie-pro/DAILY_RECORDS.md) to save and reload a dated record. Use **Estimate a food with AI** for foods and snacks missing from the catalog. Enter a portion and confirm the estimate before logging.
 
 ## Meal photo logging
